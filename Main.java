@@ -1,241 +1,295 @@
 package aps_1semestre_2026;
 
-import java.util.*;
-import java.time.LocalDate;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
 
 public class Main {
+    private static final Scanner SC = new Scanner(System.in);
+    private static final Condominio SERVICE = new Condominio(Paths.get("dados"));
 
-    static Scanner sc = new Scanner(System.in);
-
-    static List<Morador> moradores = new ArrayList<>();
-    static List<Veiculo> veiculos = new ArrayList<>();
-    static List<Visitante> visitantes = new ArrayList<>();
-
-    // CORES
-    static final String RESET = "\u001B[0m";
-    static final String VERDE = "\u001B[32m";
-    static final String CIANO = "\u001B[36m";
-    static final String AMARELO = "\u001B[33m";
-    static final String ROXO = "\u001B[35m";
-    static final String VERMELHO = "\u001B[31m";
+    private static final String RESET = "\u001B[0m";
+    private static final String VERDE = "\u001B[32m";
+    private static final String CIANO = "\u001B[36m";
+    private static final String AMARELO = "\u001B[33m";
+    private static final String ROXO = "\u001B[35m";
+    private static final String VERMELHO = "\u001B[31m";
 
     public static void main(String[] args) {
-        menu();
+        try {
+            SERVICE.carregarDados();
+            menuPrincipal();
+        } catch (Exception e) {
+            erro("Falha ao iniciar o sistema: " + e.getMessage());
+        } finally {
+            SC.close();
+        }
     }
 
-    static void menu() {
-        while (true) {
-            titulo("🏢 CONDOCONTROL PRO");
+    private static void menuPrincipal() {
+        boolean executando = true;
 
-            System.out.println(CIANO+"1"+RESET+" Inserções");
-            System.out.println(CIANO+"2"+RESET+" Listagens");
-            System.out.println(CIANO+"3"+RESET+" Ordenações");
-            System.out.println(CIANO+"4"+RESET+" Buscas");
-            System.out.println(CIANO+"5"+RESET+" Relatórios");
-            System.out.println(CIANO+"0"+RESET+" Sair");
+        while (executando) {
+            titulo("CondoControl");
+            System.out.println(CIANO + "1" + RESET + " Insercoes");
+            System.out.println(CIANO + "2" + RESET + " Listagens");
+            System.out.println(CIANO + "3" + RESET + " Busca");
+            System.out.println(CIANO + "4" + RESET + " Relatorios");
+            System.out.println(CIANO + "0" + RESET + " Sair");
 
-            System.out.print("\nEscolha: ");
-            String op = sc.nextLine();
+            String opcao = lerLinha("Escolha: ");
 
-            switch (op) {
-                case "1": inserir(); break;
-                case "2": listar(); break;
-                case "3": ordenar(); break;
-                case "4": buscar(); break;
-                case "5": relatorios(); break;
-                case "0": return;
-                default: erro("Opção inválida");
+            try {
+                switch (opcao) {
+                    case "1" -> menuInsercao();
+                    case "2" -> menuListagem();
+                    case "3" -> buscarCadastros();
+                    case "4" -> exibirRelatorios();
+                    case "0" -> executando = false;
+                    default -> erro("Opcao invalida.");
+                }
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                erro(e.getMessage());
             }
         }
     }
 
-    // ===== INSERÇÃO =====
-    static void inserir() {
-        titulo("Inserção");
-
+    private static void menuInsercao() {
+        titulo("Insercoes");
         System.out.println("1 Morador");
-        System.out.println("2 Veículo");
+        System.out.println("2 Veiculo");
         System.out.println("3 Visitante");
+        System.out.println("0 Voltar");
 
-        String op = sc.nextLine();
-
-        switch (op) {
-            case "1":
-                System.out.print("Nome: ");
-                String nome = sc.nextLine();
-
-                System.out.print("Bloco: ");
-                String bloco = sc.nextLine();
-
-                System.out.print("Ap: ");
-                String ap = sc.nextLine();
-
-                if(nome.isEmpty() || bloco.isEmpty() || ap.isEmpty()){
-                    erro("Cadastro incompleto!");
-                    return;
-                }
-
-                moradores.add(new Morador(moradores.size()+1, nome, bloco, ap));
-                ok("Morador cadastrado");
-                break;
-
-            case "2":
-                System.out.print("Placa: ");
-                String placa = sc.nextLine().toUpperCase();
-
-                if(!placa.matches("[A-Z]{3}[0-9][A-Z0-9][0-9]{2}")){
-                    erro("Placa inválida");
-                    return;
-                }
-
-                System.out.print("Modelo: ");
-                String modelo = sc.nextLine();
-
-                System.out.print("ID morador: ");
-                int id = Integer.parseInt(sc.nextLine());
-
-                if(id <= 0 || id > moradores.size()){
-                    erro("Morador não existe");
-                    return;
-                }
-
-                veiculos.add(new Veiculo(placa, modelo, id));
-                ok("Veículo cadastrado");
-                break;
-
-            case "3":
-                System.out.print("Nome: ");
-                String n = sc.nextLine();
-
-                System.out.print("Doc: ");
-                String doc = sc.nextLine();
-
-                for(Visitante v: visitantes){
-                    if(v.documento.equals(doc) && v.data.equals(LocalDate.now())){
-                        erro("Visitante duplicado hoje");
-                        return;
-                    }
-                }
-
-                System.out.print("Ap: ");
-                int apt = Integer.parseInt(sc.nextLine());
-
-                visitantes.add(new Visitante(n, doc, apt));
-                ok("Visitante registrado");
-                break;
+        switch (lerLinha("Escolha: ")) {
+            case "1" -> cadastrarMorador();
+            case "2" -> cadastrarVeiculo();
+            case "3" -> cadastrarVisitante();
+            case "0" -> {
+            }
+            default -> erro("Opcao invalida.");
         }
     }
 
-    // ===== LISTAGEM =====
-    static void listar() {
-        titulo("Listagem");
+    private static void cadastrarMorador() {
+        titulo("Novo Morador");
+        String nome = lerLinha("Nome: ");
+        String bloco = lerLinha("Bloco: ");
+        String apartamento = lerLinha("Apartamento: ");
 
+        Morador morador = SERVICE.cadastrarMorador(nome, bloco, apartamento);
+        ok("Morador cadastrado com ID " + morador.getId() + ".");
+    }
+
+    private static void cadastrarVeiculo() {
+        titulo("Novo Veiculo");
+
+        List<Morador> moradores = SERVICE.listarMoradores();
+        if (moradores.isEmpty()) {
+            erro("Cadastre um morador antes de inserir veiculos.");
+            return;
+        }
+
+        System.out.println("Moradores disponiveis:");
+        for (Morador morador : moradores) {
+            System.out.println(morador.resumo());
+        }
+
+        String placa = lerLinha("Placa: ");
+        String modelo = lerLinha("Modelo: ");
+        int moradorId = lerInteiro("ID do morador: ");
+
+        Veiculo veiculo = SERVICE.cadastrarVeiculo(placa, modelo, moradorId);
+        ok("Veiculo cadastrado: " + veiculo.getPlaca() + ".");
+    }
+
+    private static void cadastrarVisitante() {
+        titulo("Novo Visitante");
+        String nome = lerLinha("Nome: ");
+        String documento = lerLinha("Documento: ");
+        String apartamento = lerLinha("Apartamento: ");
+
+        Visitante visitante = SERVICE.cadastrarVisitante(nome, documento, apartamento);
+        ok("Visitante registrado para a data " + visitante.getData() + ".");
+    }
+
+    private static void menuListagem() {
+        titulo("Listagens");
         System.out.println("1 Moradores");
-        System.out.println("2 Veículos");
-        System.out.println("3 Visitantes hoje");
+        System.out.println("2 Veiculos");
+        System.out.println("3 Visitantes de hoje");
+        System.out.println("4 Todos os visitantes");
+        System.out.println("0 Voltar");
 
-        String op = sc.nextLine();
+        switch (lerLinha("Escolha: ")) {
+            case "1" -> listarMoradores();
+            case "2" -> listarVeiculos();
+            case "3" -> listarVisitantesHoje();
+            case "4" -> listarTodosVisitantes();
+            case "0" -> {
+            }
+            default -> erro("Opcao invalida.");
+        }
+    }
 
-        switch (op) {
-            case "1":
-                for(Morador m: moradores){
-                    System.out.println(m.id+" - "+m.nome+" (Bloco "+m.bloco+")");
-                }
-                break;
+    private static void listarMoradores() {
+        titulo("Moradores");
+        List<Morador> moradores = SERVICE.listarMoradores();
 
-            case "2":
-                for(Veiculo v: veiculos){
-                    System.out.println(v.placa+" - "+v.modelo+" (Morador "+v.moradorId+")");
-                }
-                break;
+        if (moradores.isEmpty()) {
+            aviso("Nenhum morador cadastrado.");
+            pause();
+            return;
+        }
 
-            case "3":
-                for(Visitante v: visitantes){
-                    if(v.data.equals(LocalDate.now())){
-                        System.out.println(v.nome+" - Ap "+v.apartamento);
-                    }
-                }
-                break;
+        for (Morador morador : moradores) {
+            System.out.println(SERVICE.formatarMoradorDetalhado(morador));
         }
 
         pause();
     }
 
-    // ===== ORDENAÇÃO =====
-    static void ordenar() {
-        moradores.sort(Comparator.comparing(m -> m.nome));
-        veiculos.sort(Comparator.comparing(v -> v.placa));
-        ok("Ordenado com sucesso");
+    private static void listarVeiculos() {
+        titulo("Veiculos");
+        List<Veiculo> veiculos = SERVICE.listarVeiculos();
+
+        if (veiculos.isEmpty()) {
+            aviso("Nenhum veiculo cadastrado.");
+            pause();
+            return;
+        }
+
+        for (Veiculo veiculo : veiculos) {
+            System.out.println(SERVICE.formatarVeiculoDetalhado(veiculo));
+        }
+
+        pause();
     }
 
-    // ===== BUSCA =====
-    static void buscar() {
+    private static void listarVisitantesHoje() {
+        titulo("Visitantes de Hoje");
+        List<Visitante> visitantes = SERVICE.listarVisitantesHoje();
+
+        if (visitantes.isEmpty()) {
+            aviso("Nenhum visitante registrado hoje.");
+            pause();
+            return;
+        }
+
+        for (Visitante visitante : visitantes) {
+            System.out.println(SERVICE.formatarVisitanteDetalhado(visitante));
+        }
+
+        pause();
+    }
+
+    private static void listarTodosVisitantes() {
+        titulo("Historico de Visitantes");
+        List<Visitante> visitantes = SERVICE.listarTodosVisitantes();
+
+        if (visitantes.isEmpty()) {
+            aviso("Nenhum visitante cadastrado.");
+            pause();
+            return;
+        }
+
+        for (Visitante visitante : visitantes) {
+            System.out.println(SERVICE.formatarVisitanteDetalhado(visitante));
+        }
+
+        pause();
+    }
+
+    private static void buscarCadastros() {
         titulo("Busca");
+        String termo = lerLinha("Digite nome, placa, documento, bloco, apartamento ou modelo: ");
+        Busca resultado = SERVICE.buscar(termo);
 
-        System.out.println("1 Nome");
-        System.out.println("2 Placa");
+        if (resultado.estaVazio()) {
+            aviso("Nenhum cadastro encontrado.");
+            pause();
+            return;
+        }
 
-        String op = sc.nextLine();
+        if (!resultado.getMoradores().isEmpty()) {
+            System.out.println(AMARELO + "\nMoradores encontrados" + RESET);
+            for (Morador morador : resultado.getMoradores()) {
+                System.out.println(SERVICE.formatarMoradorDetalhado(morador));
+            }
+        }
 
-        if(op.equals("1")){
-            System.out.print("Nome: ");
-            String n = sc.nextLine();
+        if (!resultado.getVeiculos().isEmpty()) {
+            System.out.println(AMARELO + "\nVeiculos encontrados" + RESET);
+            for (Veiculo veiculo : resultado.getVeiculos()) {
+                System.out.println(SERVICE.formatarVeiculoDetalhado(veiculo));
+            }
+        }
 
-            moradores.stream()
-                    .filter(m -> m.nome.toLowerCase().contains(n.toLowerCase()))
-                    .forEach(m -> System.out.println(m.nome));
+        if (!resultado.getVisitantes().isEmpty()) {
+            System.out.println(AMARELO + "\nVisitantes encontrados" + RESET);
+            for (Visitante visitante : resultado.getVisitantes()) {
+                System.out.println(SERVICE.formatarVisitanteDetalhado(visitante));
+            }
+        }
+
+        pause();
+    }
+
+    private static void exibirRelatorios() {
+        titulo("Relatorios");
+        System.out.println("Visitantes hoje: " + SERVICE.totalVisitantesHoje());
+        System.out.println("Total de veiculos: " + SERVICE.totalVeiculos());
+        System.out.println("Moradores por bloco:");
+
+        Map<String, Integer> moradoresPorBloco = SERVICE.moradoresPorBloco();
+        if (moradoresPorBloco.isEmpty()) {
+            System.out.println("Nenhum morador cadastrado.");
         } else {
-            System.out.print("Placa: ");
-            String p = sc.nextLine();
-
-            veiculos.stream()
-                    .filter(v -> v.placa.contains(p))
-                    .forEach(v -> System.out.println(v.placa));
+            moradoresPorBloco.forEach((bloco, quantidade) ->
+                    System.out.println("Bloco " + bloco + ": " + quantidade));
         }
 
         pause();
     }
 
-    // ===== RELATÓRIOS =====
-    static void relatorios() {
-        titulo("Relatórios");
+    private static int lerInteiro(String mensagem) {
+        String valor = lerLinha(mensagem);
 
-        long hoje = visitantes.stream()
-                .filter(v -> v.data.equals(LocalDate.now())).count();
-
-        System.out.println("Visitantes hoje: "+hoje);
-        System.out.println("Veículos: "+veiculos.size());
-
-        Map<String,Integer> mapa = new HashMap<>();
-
-        for(Morador m: moradores){
-            mapa.put(m.bloco, mapa.getOrDefault(m.bloco,0)+1);
+        try {
+            return Integer.parseInt(valor);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Informe um numero inteiro valido.");
         }
+    }
 
-        mapa.forEach((b,q)-> System.out.println("Bloco "+b+": "+q));
+    private static String lerLinha(String mensagem) {
+        System.out.print(mensagem);
+        return SC.nextLine();
+    }
 
+    private static void titulo(String texto) {
+        System.out.println(ROXO + "\n========================");
+        System.out.println(" " + texto);
+        System.out.println("========================" + RESET);
+    }
+
+    private static void ok(String mensagem) {
+        System.out.println(VERDE + mensagem + RESET);
         pause();
     }
 
-    // ===== UI =====
-    static void titulo(String t){
-        System.out.println(ROXO+"\n========================");
-        System.out.println(" "+t);
-        System.out.println("========================"+RESET);
+    private static void aviso(String mensagem) {
+        System.out.println(AMARELO + mensagem + RESET);
     }
 
-    static void ok(String msg){
-        System.out.println(VERDE+msg+RESET);
+    private static void erro(String mensagem) {
+        System.out.println(VERMELHO + mensagem + RESET);
         pause();
     }
 
-    static void erro(String msg){
-        System.out.println(VERMELHO+msg+RESET);
-        pause();
-    }
-
-    static void pause(){
-        System.out.print("\nENTER...");
-        sc.nextLine();
+    private static void pause() {
+        System.out.print("\nENTER para continuar...");
+        SC.nextLine();
     }
 }
